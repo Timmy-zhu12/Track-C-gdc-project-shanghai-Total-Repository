@@ -1,0 +1,24 @@
+# Android / Gradle local state
+.gradle/
+build/
+app/build/
+
+# Local SDK path and machine-specific files
+local.properties
+
+# IDE files
+.idea/
+*.iml
+
+# Generated binaries and reports
+*.apk
+*.ap_
+*.aab
+captures/
+
+# Kotlin / Java build output
+*.class
+
+# OS noise
+.DS_Store
+Thumbs.db

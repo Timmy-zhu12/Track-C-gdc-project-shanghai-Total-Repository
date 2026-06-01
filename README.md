@@ -1,0 +1,92 @@
+# CardioConsult Total Repository
+
+CardioConsult 是面向医学教学、基层超声参考和 GDG/GDC Track C 比赛展示的心脏超声辅助原型。这个总仓库把此前分平台开发的 PC、Linux、Android、Apple 和 HarmonyOS 版本放到一个统一入口中，同时保留共享诊断契约、数学框架、验证结果和许可证边界。
+
+> 本项目不是医疗器械，不能替代正式超声报告、临床诊断、治疗决策或急救流程。所有输入应为脱敏教学或授权比赛数据。
+
+## Repository Map
+
+```text
+apps/
+  pc/          Windows PC 正确率强化版，当前参考实现
+  linux/       Linux 桌面版，支持 llama-cli PATH 与本地 GGUF
+  android/     Android 原型，保留移动端边缘计算逻辑
+  apple/       macOS / iPhone 原型
+  harmonyos/   HarmonyOS 原型
+
+docs/
+  architecture.md
+  deployment_matrix.md
+  validation_summary.md
+  data_and_model_policy.md
+
+shared/
+  diagnostic_contract.md
+  disease_labels.json
+  feature_schema.json
+  prompt_templates/
+
+validation/
+  reports/
+  reports_docx/
+```
+
+## Current Reference Version
+
+当前算法主线以 `apps/pc` 和 `apps/linux` 为参考实现。它们保留：
+
+- 多文件输入：PNG/JPG/TIFF/HEIC、DICOM/DCOM、动图、多帧图像和常见视频格式。
+- B-mode 分支：鲁棒归一化、对数压缩、SRAD-inspired 散斑抑制、CLAHE-like 局部增强、DoG 边缘响应、腔室暗区面积代理。
+- Color Doppler 分支：HSV 血流向量化、彩色连通域过滤、喷流宽度代理、方向一致性、湍流/散度/涡量代理。
+- 相位识别：优先文件名 ED/ES/舒张/收缩，缺失时按同体位腔室面积自动估计收缩态和舒张态。
+- 离线 Gemma4 4B：通过本地 `llama-cli` 加载 GGUF；模型不可用时使用本地规则后备。
+- 正确率强化：加入 CAMUS B-mode 低 EF 校准器，用于强化“左心室收缩功能减低”的教学参考识别。
+
+## Quick Start
+
+Linux:
+
+```bash
+cd apps/linux
+chmod +x install_linux.sh run_cardio_linux.sh run_linux_self_test.sh
+./install_linux.sh
+./run_cardio_linux.sh
+```
+
+Windows PC:
+
+```powershell
+Set-Location apps\pc
+.\run_cardio_pc_accuracy_improved.bat
+```
+
+Android、Apple 和 HarmonyOS 的部署说明分别见各自目录下的 `README.md`。
+
+## Validation Snapshot
+
+CAMUS 250 case 端到端复验摘要：
+
+| 指标 | 旧版 | 强化版 |
+|---|---:|---:|
+| coarse accuracy | 0.320 | 0.744 |
+| coarse macro F1 | 0.242 | 0.636 |
+| low-EF sensitivity | 0.000 | 0.947 |
+| normal specificity | 1.000 | 0.312 |
+
+解释：强化版明显提高低 EF 教学样本召回能力，适合基层或初学者“不漏掉可疑异常”的教学场景；代价是正常样本假阳性增加。完整报告见 `validation/reports/` 和 `validation/reports_docx/`。
+
+## Data And Model Policy
+
+本仓库不提交：
+
+- GGUF 模型权重
+- 真实患者 DICOM 或原始医学影像
+- CAMUS、EchoNet-Dynamic、HMC-QU、EchoXFlow 等数据集原始文件
+- 本地导出报告、缓存、构建产物
+- `config.json` 和平台本地路径文件
+
+第三方模型、SDK、数据集和商标仍受各自许可证、平台条款或机构授权约束。
+
+## License
+
+本仓库原创代码、脚本、UI、配置、文档、共享 schema 和 prompt 采用 Apache License 2.0，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
