@@ -1,6 +1,7 @@
 (() => {
   const SIZE = 256;
   const MAX_DYNAMIC_FRAMES = 24;
+  const DICOM_SCAN_VALUE_LIMIT = 4096;
   const VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "mpg", "mpeg", "3gp", "cine"]);
   const DICOM_EXTENSIONS = new Set(["dcm", "dicom", "dcom"]);
 
@@ -109,7 +110,7 @@
         errors.push(`${file.name}: ${error.message || error}`);
       }
     }
-    state.frames = frames.slice(0, 96);
+    state.frames = frames;
     state.analysis = null;
     renderFrames(errors);
     if (state.frames.length > 0) {
@@ -123,7 +124,7 @@
   async function decodeFile(file) {
     const extension = file.name.split(".").pop().toLowerCase();
     if (DICOM_EXTENSIONS.has(extension)) {
-      return decodeDicom(new Uint8Array(await file.arrayBuffer()), file.name);
+      return decodeDicomFile(file);
     }
     if (VIDEO_EXTENSIONS.has(extension) || file.type.startsWith("video/")) {
       return extractVideoFrames(file);
@@ -158,6 +159,187 @@
       URL.revokeObjectURL(url);
       video.removeAttribute("src");
     }
+  }
+
+  async function decodeDicomFile(file) {
+    const meta = await parseDicomFile(file);
+    const bytesPerSample = Math.max(Math.floor(meta.bitsAllocated / 8), 1);
+    const samples = Math.max(meta.samplesPerPixel, 1);
+    const frameBytes = meta.rows * meta.columns * samples * bytesPerSample;
+    if (frameBytes <= 0 || meta.pixelOffset < 0 || meta.pixelLength <= 0) {
+      throw new Error("missing readable DICOM/DCOM pixel data");
+    }
+    const available = Math.max(Math.floor(meta.pixelLength / frameBytes), 1);
+    const frameCount = Math.min(Math.max(meta.numberOfFrames, 1), available);
+    const selected = representativeIndices(frameCount, MAX_DYNAMIC_FRAMES);
+    const frames = [];
+    for (const frameIndex of selected) {
+      const start = meta.pixelOffset + frameIndex * frameBytes;
+      const frameBytesView = await readFileSlice(file, start, Math.min(start + frameBytes, file.size));
+      if (frameBytesView.length < Math.min(frameBytes, file.size - start)) {
+        continue;
+      }
+      const rgba = meta.samplesPerPixel >= 3 && meta.bitsAllocated === 8
+        ? dicomRgb(frameBytesView, 0, meta)
+        : dicomMono(frameBytesView, 0, meta);
+      frames.push(resizeRgbaFrame(rgba, meta.columns, meta.rows, file.name, frameIndex, "dicom-stream", meta.metadata));
+    }
+    if (frames.length === 0) {
+      throw new Error("no readable DICOM/DCOM frames after streaming decode");
+    }
+    return frames;
+  }
+
+  async function parseDicomFile(file) {
+    const head = await readFileSlice(file, 0, Math.min(file.size, 160));
+    let offset = head.length > 132 && ascii(head, 128, 4) === "DICM" ? 132 : 0;
+    let transferSyntax = "";
+    const meta = {
+      rows: 0,
+      columns: 0,
+      samplesPerPixel: 1,
+      bitsAllocated: 8,
+      numberOfFrames: 1,
+      photometric: "MONOCHROME2",
+      windowCenter: null,
+      windowWidth: null,
+      pixelOffset: -1,
+      pixelLength: -1,
+      metadata: {}
+    };
+
+    if (offset === 132) {
+      while (offset + 8 <= file.size) {
+        const tag = await readDicomTagFromFile(file, offset, true);
+        if (!tag || tag.group !== 0x0002) {
+          break;
+        }
+        if (tagKey(tag.group, tag.element) === "0002,0010") {
+          transferSyntax = await textValueFromFile(file, tag);
+        }
+        offset = nextOffsetForTag(tag, file.size);
+      }
+    }
+
+    if (transferSyntax &&
+      transferSyntax !== "1.2.840.10008.1.2" &&
+      transferSyntax !== "1.2.840.10008.1.2.1") {
+      throw new Error(`transfer syntax ${transferSyntax} requires a compressed/big-endian DICOM decoder not bundled in this browser demo`);
+    }
+
+    const explicit = transferSyntax === "1.2.840.10008.1.2" ? false : true;
+    while (offset + 8 <= file.size) {
+      const tag = await readDicomTagFromFile(file, offset, explicit);
+      if (!tag) break;
+      const key = tagKey(tag.group, tag.element);
+      if (key === "7FE0,0010") {
+        meta.pixelOffset = tag.offset;
+        if (tag.length === 0xffffffff) {
+          const firstBytes = await readFileSlice(file, tag.offset, Math.min(tag.offset + 8, file.size));
+          if (firstBytes.length >= 4 && firstBytes[0] === 0xfe && firstBytes[1] === 0xff && firstBytes[2] === 0x00 && firstBytes[3] === 0xe0) {
+            throw new Error("encapsulated/compressed DICOM pixel data is not supported in the browser demo");
+          }
+          meta.pixelLength = file.size - tag.offset;
+        } else {
+          meta.pixelLength = tag.length;
+        }
+        break;
+      }
+
+      if (tag.length === 0xffffffff) {
+        offset = await findUndefinedLengthEnd(file, tag.offset);
+        continue;
+      }
+
+      if (key === "0028,0010") meta.rows = await u16ValueFromFile(file, tag);
+      else if (key === "0028,0011") meta.columns = await u16ValueFromFile(file, tag);
+      else if (key === "0028,0002") meta.samplesPerPixel = Math.max(await u16ValueFromFile(file, tag), 1);
+      else if (key === "0028,0100") meta.bitsAllocated = Math.max(await u16ValueFromFile(file, tag), 8);
+      else if (key === "0028,0008") meta.numberOfFrames = Math.max(parseInt(await textValueFromFile(file, tag), 10) || 1, 1);
+      else if (key === "0028,0004") meta.photometric = (await textValueFromFile(file, tag)).toUpperCase();
+      else if (key === "0028,1050") meta.windowCenter = firstNumber(await textValueFromFile(file, tag));
+      else if (key === "0028,1051") meta.windowWidth = firstNumber(await textValueFromFile(file, tag));
+      else if (key === "0010,0020") meta.metadata.PatientID = await textValueFromFile(file, tag);
+      else if (key === "0008,0020") meta.metadata.StudyDate = await textValueFromFile(file, tag);
+      else if (key === "0008,1030") meta.metadata.StudyDescription = await textValueFromFile(file, tag);
+      else if (key === "0008,103E") meta.metadata.SeriesDescription = await textValueFromFile(file, tag);
+
+      offset = nextOffsetForTag(tag, file.size);
+    }
+
+    if (meta.rows <= 0 || meta.columns <= 0) {
+      throw new Error("DICOM/DCOM rows or columns are missing");
+    }
+    return meta;
+  }
+
+  async function readDicomTagFromFile(file, offset, explicit) {
+    const header = await readFileSlice(file, offset, Math.min(offset + 16, file.size));
+    if (header.length < 8) return null;
+    return readDicomTag(header, new DataView(header.buffer, header.byteOffset, header.byteLength), 0, explicit, offset);
+  }
+
+  async function textValueFromFile(file, tag) {
+    if (tag.length <= 0 || tag.length === 0xffffffff) return "";
+    const bytes = await readFileSlice(file, tag.offset, Math.min(tag.offset + tag.length, tag.offset + DICOM_SCAN_VALUE_LIMIT, file.size));
+    return textValue(bytes, 0, bytes.length);
+  }
+
+  async function u16ValueFromFile(file, tag) {
+    const bytes = await readFileSlice(file, tag.offset, Math.min(tag.offset + 2, file.size));
+    return bytes.length >= 2 ? readU16(bytes, 0) : 0;
+  }
+
+  async function findUndefinedLengthEnd(file, startOffset) {
+    const marker = [0xfe, 0xff, 0xdd, 0xe0, 0x00, 0x00, 0x00, 0x00];
+    const chunkSize = 1024 * 1024;
+    let offset = startOffset;
+    let overlap = new Uint8Array(0);
+    while (offset < file.size) {
+      const chunk = await readFileSlice(file, offset, Math.min(offset + chunkSize, file.size));
+      const merged = new Uint8Array(overlap.length + chunk.length);
+      merged.set(overlap, 0);
+      merged.set(chunk, overlap.length);
+      for (let index = 0; index <= merged.length - marker.length; index += 1) {
+        let match = true;
+        for (let j = 0; j < marker.length; j += 1) {
+          if (merged[index + j] !== marker[j]) {
+            match = false;
+            break;
+          }
+        }
+        if (match) {
+          return offset - overlap.length + index + marker.length;
+        }
+      }
+      overlap = merged.slice(Math.max(0, merged.length - marker.length + 1));
+      offset += chunk.length;
+      if (chunk.length === 0) break;
+    }
+    return file.size;
+  }
+
+  function representativeIndices(frameCount, limit) {
+    if (frameCount <= limit) {
+      return Array.from({ length: frameCount }, (_, index) => index);
+    }
+    const out = [];
+    for (let index = 0; index < limit; index += 1) {
+      out.push(Math.round(index * (frameCount - 1) / (limit - 1)));
+    }
+    return [...new Set(out)];
+  }
+
+  async function readFileSlice(file, start, end) {
+    const buffer = await file.slice(start, end).arrayBuffer();
+    return new Uint8Array(buffer);
+  }
+
+  function nextOffsetForTag(tag, fileSize) {
+    if (tag.length === 0xffffffff) {
+      return Math.min(tag.offset, fileSize);
+    }
+    return Math.min(tag.offset + Math.max(tag.length, 0), fileSize);
   }
 
   function decodeDicom(bytes, fileName) {
@@ -232,13 +414,14 @@
     return meta;
   }
 
-  function readDicomTag(bytes, view, offset) {
+  function readDicomTag(bytes, view, offset, explicitOverride = null, baseOffset = 0) {
     const group = view.getUint16(offset, true);
     const element = view.getUint16(offset + 2, true);
     let vr = ascii(bytes, offset + 4, 2);
     let length = 0;
     let valueOffset = offset + 8;
-    if (/^[A-Z]{2}$/.test(vr)) {
+    const explicit = explicitOverride === null ? /^[A-Z]{2}$/.test(vr) : explicitOverride;
+    if (explicit) {
       if (["OB", "OD", "OF", "OL", "OV", "OW", "SQ", "UC", "UR", "UT", "UN"].includes(vr)) {
         length = view.getUint32(offset + 8, true);
         valueOffset = offset + 12;
@@ -250,7 +433,7 @@
       length = view.getUint32(offset + 4, true);
       valueOffset = offset + 8;
     }
-    return { group, element, vr, length, offset: valueOffset };
+    return { group, element, vr, length, offset: baseOffset + valueOffset };
   }
 
   function dicomMono(bytes, offset, meta) {
@@ -318,7 +501,9 @@
     sourceCanvas.height = height;
     const sourceCtx = sourceCanvas.getContext("2d");
     sourceCtx.putImageData(new ImageData(rgba, width, height), 0, 0);
-    return frameFromDrawable(sourceCanvas, name, frameIndex, sourceType);
+    const frame = frameFromDrawable(sourceCanvas, name, frameIndex, sourceType);
+    frame.metadata = metadata;
+    return frame;
   }
 
   function analyzeAndRender() {

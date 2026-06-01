@@ -35,7 +35,7 @@ validation/
 
 Public demo link: [CardioConsult Track C Online Demo](https://timmy-zhu12.github.io/Track-C-gdc-project-shanghai-Total-Repository/)
 
-The online demo is a browser-side demonstration of the PC feature pipeline and deterministic rule fallback. It accepts image, video/cine, and lightweight uncompressed DICOM/DCOM inputs, generates a teaching-reference diagnosis, and keeps the clinical safety boundary visible. The full offline Gemma4 4B GGUF inference path remains in the PC, Linux, Android, Apple, and HarmonyOS repositories.
+The online demo is a browser-side demonstration of the PC feature pipeline and deterministic rule fallback. It accepts image, video/cine, and DICOM/DCOM inputs, including large cine DICOM files through browser file-slice scanning and representative frame sampling rather than whole-file loading. It generates a teaching-reference diagnosis and keeps the clinical safety boundary visible. The full offline Gemma4 4B GGUF inference path remains in the PC, Linux, Android, Apple, and HarmonyOS repositories.
 
 ## Independent GitHub Repositories
 
