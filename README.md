@@ -31,6 +31,17 @@ validation/
   reports_docx/
 ```
 
+## Independent GitHub Repositories
+
+| Component | Repository |
+|---|---|
+| Total repository | [Track-C-gdc-project-shanghai-Total-Repository](https://github.com/Timmy-zhu12/Track-C-gdc-project-shanghai-Total-Repository) |
+| Windows PC reference app | [gdc-shanghai-project](https://github.com/Timmy-zhu12/gdc-shanghai-project) |
+| Linux desktop app | [gdc-shanghai-project-Linux](https://github.com/Timmy-zhu12/gdc-shanghai-project-Linux) |
+| Android app | [gdc-shanghai-project-Android](https://github.com/Timmy-zhu12/gdc-shanghai-project-Android) |
+| macOS / iPhone app | [gdc-shanghai-project-mac](https://github.com/Timmy-zhu12/gdc-shanghai-project-mac) |
+| HarmonyOS app | [gdc-shanghai-project-harmonyOS](https://github.com/Timmy-zhu12/gdc-shanghai-project-harmonyOS) |
+
 ## Current Reference Version
 
 当前算法主线以 `apps/pc` 和 `apps/linux` 为参考实现。它们保留：
