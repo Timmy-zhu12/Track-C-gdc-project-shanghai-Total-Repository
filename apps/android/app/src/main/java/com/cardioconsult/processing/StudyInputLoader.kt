@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.cardioconsult.data.PatientMeta
@@ -19,6 +20,8 @@ data class StudyLoadResult(
 object StudyInputLoader {
     private val rasterExtensions = setOf("png", "jpg", "jpeg", "bmp", "webp")
     private val dicomExtensions = setOf("dcm", "dicom", "dcom")
+    private val videoExtensions = setOf("gif", "mp4", "m4v", "mov", "avi", "mkv", "webm", "wmv", "mpg", "mpeg", "3gp", "cine")
+    private const val MAX_VIDEO_FRAMES = 24
 
     fun loadUris(context: Context, uris: List<Uri>): StudyLoadResult {
         val images = mutableListOf<LoadedStudyImage>()
@@ -27,13 +30,23 @@ object StudyInputLoader {
 
         for (uri in uris) {
             val displayName = displayName(context, uri)
+            val extension = displayName.substringAfterLast('.', "").lowercase()
+            val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
+            val looksVideo = extension in videoExtensions || mime.startsWith("video/")
+            if (looksVideo) {
+                try {
+                    images += decodeVideoFrames(context, uri, displayName)
+                } catch (error: Exception) {
+                    warnings += "$displayName: ${error.message ?: "video frame extraction failed"}"
+                }
+                continue
+            }
+
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             if (bytes == null) {
                 warnings += "$displayName: unable to read file"
                 continue
             }
-            val extension = displayName.substringAfterLast('.', "").lowercase()
-            val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
             val looksDicom = extension in dicomExtensions || mime.contains("dicom") || hasDicomPreamble(bytes)
             try {
                 if (looksDicom) {
@@ -60,6 +73,45 @@ object StudyInputLoader {
             }
         }
         return StudyLoadResult(images = images, warnings = warnings, patientMeta = meta)
+    }
+
+    private fun decodeVideoFrames(context: Context, uri: Uri, displayName: String): List<LoadedStudyImage> {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            val durationUs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()
+                ?.times(1000L)
+                ?: 0L
+            val frameCount = if (durationUs > 0L) {
+                ((durationUs / 500_000L).toInt() + 1).coerceIn(2, MAX_VIDEO_FRAMES)
+            } else {
+                1
+            }
+            val frames = mutableListOf<LoadedStudyImage>()
+            for (index in 0 until frameCount) {
+                val timeUs = if (frameCount <= 1 || durationUs <= 0L) {
+                    0L
+                } else {
+                    (durationUs * index) / (frameCount - 1)
+                }
+                val bitmap = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: continue
+                frames += LoadedStudyImage(
+                    displayName = displayName,
+                    frameIndex = index,
+                    bitmap = bitmap,
+                    sourceType = "video"
+                )
+            }
+            if (frames.isEmpty()) {
+                throw IllegalArgumentException("no readable video frames")
+            }
+            return frames
+        } finally {
+            retriever.release()
+        }
     }
 
     private fun displayName(context: Context, uri: Uri): String {

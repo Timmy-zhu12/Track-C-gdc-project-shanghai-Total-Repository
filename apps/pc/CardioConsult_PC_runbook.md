@@ -1,21 +1,21 @@
-# CardioConsult PC Cine Runbook
+# CardioConsult PC Accuracy Improved Runbook
 
 Project path:
 
 ```text
-D:\cardioconsult_PC_cine_runbook
+D:\cardioconsult_PC_runbook
 ```
 
 Run:
 
 ```bat
-D:\cardioconsult_PC_cine_runbook\run_cardio_pc_cine.bat
+D:\cardioconsult_PC_runbook\run_cardio_pc_accuracy_improved.bat
 ```
 
 Self-test:
 
 ```bat
-cd /d D:\cardioconsult_PC_cine_runbook
+cd /d D:\cardioconsult_PC_runbook
 .venv\Scripts\python.exe app.py --self-test
 ```
 
@@ -35,4 +35,4 @@ Default reused Gemma4 4B model path:
 D:\cardioconsult_PC_runbook\models\gemma-4-4b-it-Q4_K_M.gguf
 ```
 
-The Cine edition integrates the original PC workflow, the mathematical improvement layer, and the primary-care guidance layer. It samples cine/video files into representative frames, keeps the same final output style, and remains a research/teaching prototype rather than a clinical diagnostic device.
+The current PC edition integrates the original PC workflow, the mathematical improvement layer, the primary-care guidance layer, cine/video sampling, and the CAMUS B-mode low-EF calibration. It keeps the same final output style and remains a research/teaching prototype rather than a clinical diagnostic device.

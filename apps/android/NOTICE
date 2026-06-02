@@ -8,8 +8,9 @@ The Apache License 2.0 in this repository applies to original source code, scrip
 UI code, documentation, and project configuration authored for this repository.
 
 Exclusions:
-The license does not grant rights to third-party model weights, GGUF files, mobile
-or desktop SDKs, operating system SDKs, ultrasound software, medical datasets
+The license does not grant rights to third-party model weights, MediaPipe/LiteRT
+.task, .litertlm, .tflite, GGUF files, mobile or desktop SDKs, operating system SDKs,
+ultrasound software, medical datasets
 (including CAMUS, EchoNet-Dynamic, HMC-QU, EchoXFlow, or other clinical image data),
 third-party trademarks, app store assets, or patient/teaching data supplied by users.
 Those materials remain governed by their own licenses, terms, or institutional approvals.

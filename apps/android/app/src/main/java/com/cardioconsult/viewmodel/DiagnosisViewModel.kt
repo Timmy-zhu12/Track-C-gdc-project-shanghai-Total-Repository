@@ -79,7 +79,7 @@ class DiagnosisViewModel : ViewModel() {
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.value = _uiState.value.copy(
                 step = DiagnosisStep.IMPORTING,
-                progressMessage = "Loading PNG/DICOM/DCOM batch",
+                progressMessage = "Loading image/DICOM/cine batch",
                 report = null,
                 errorMessage = null
             )
@@ -87,7 +87,7 @@ class DiagnosisViewModel : ViewModel() {
             if (load.images.isEmpty()) {
                 _uiState.value = _uiState.value.copy(
                     step = DiagnosisStep.ERROR,
-                    errorMessage = load.warnings.joinToString("\n").ifBlank { "No supported PNG/DICOM/DCOM files were loaded." }
+                    errorMessage = load.warnings.joinToString("\n").ifBlank { "No supported image/DICOM/cine files were loaded." }
                 )
                 return@launch
             }
@@ -242,7 +242,7 @@ class DiagnosisViewModel : ViewModel() {
                 val processing = StudyAnalyzer.toEdgeProcessingResult(study)
                 _uiState.value = _uiState.value.copy(
                     step = DiagnosisStep.LLM_INFERENCE,
-                    progressMessage = "Running Gemma4 4B edge inference interface with precise teaching-label fallback",
+                    progressMessage = "Running Gemma4 4B MediaPipe / LiteRT on-device inference with precise teaching-label fallback",
                     processingResult = processing,
                     studyAnalysis = study,
                     selectedInputSummary = study.featureSummary

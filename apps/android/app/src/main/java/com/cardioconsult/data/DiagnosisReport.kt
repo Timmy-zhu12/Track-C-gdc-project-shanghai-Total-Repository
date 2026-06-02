@@ -15,7 +15,7 @@ data class DiagnosisReport(
     val featureSummary: String = "",
     val limitations: String = "",
     val recommendedNextData: String = "",
-    val modelMode: String = "Gemma4 4B edge stub",
+    val modelMode: String = "Local rule fallback",
     val featureVersion: String = "edge-v2",
     val bModeFeatures: List<Float> = emptyList(),
     val flowFeatures: List<Float> = emptyList(),
@@ -24,6 +24,7 @@ data class DiagnosisReport(
     val systoleCount: Int = 0,
     val diastoleCount: Int = 0,
     val contractilityProxy: Float = 0f,
+    val contractilityFractionProxy: Float = 0f,
     val timestamp: Long = System.currentTimeMillis(),
     val disclaimer: String = "医学教学辅助原型。仅供参考，不作为临床最终诊断、治疗建议或医嘱。"
 ) {
@@ -52,6 +53,7 @@ data class DiagnosisReport(
         json.put("systoleCount", systoleCount)
         json.put("diastoleCount", diastoleCount)
         json.put("contractilityProxy", contractilityProxy)
+        json.put("contractilityFractionProxy", contractilityFractionProxy)
         json.put("bModeFeatures", bModeFeatures)
         json.put("flowFeatures", flowFeatures)
         return json.toString(2)

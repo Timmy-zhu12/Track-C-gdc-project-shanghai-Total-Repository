@@ -97,10 +97,10 @@ fun InputScreen(
                 )
             }
             Button(
-                onClick = { batchPicker.launch(arrayOf("image/*", "application/dicom", "application/octet-stream")) },
+                onClick = { batchPicker.launch(arrayOf("image/*", "video/*", "application/dicom", "application/octet-stream")) },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Import PNG / DICOM Batch")
+                Text("Import Image / DICOM / Cine Batch")
             }
             if (uiState.selectedInputSummary.isNotBlank()) {
                 Card(
@@ -119,8 +119,8 @@ fun InputScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Gemma4 4B local mode", style = MaterialTheme.typography.titleMedium)
-                    Text(uiState.modelStatus.ifBlank { "Checking local model files..." }, style = MaterialTheme.typography.bodySmall)
+                    Text("Gemma4 4B MediaPipe / LiteRT mode", style = MaterialTheme.typography.titleMedium)
+                    Text(uiState.modelStatus.ifBlank { "Checking MediaPipe Tasks model files..." }, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -160,8 +160,8 @@ fun InputScreen(
                 showSheet = false
                 when (source) {
                     "Last export" -> viewModel.loadLastExport(context, selectedType ?: ImageType.B_MODE)
-                    "Gallery" -> imagePicker.launch(arrayOf("image/*", "application/dicom", "application/octet-stream"))
-                    "File manager" -> imagePicker.launch(arrayOf("image/*", "application/dicom", "application/octet-stream"))
+                    "Gallery" -> imagePicker.launch(arrayOf("image/*", "video/*", "application/dicom", "application/octet-stream"))
+                    "File manager" -> imagePicker.launch(arrayOf("image/*", "video/*", "application/dicom", "application/octet-stream"))
                 }
             }
         )

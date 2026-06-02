@@ -26,10 +26,20 @@ results/
 datasets/
 
 *.gguf
+*.task
+*.litertlm
+*.tflite
 *.onnx
 *.pt
 *.pth
 *.ckpt
+*.apk
+*.aab
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
 *.dcm
 *.dicom
 *.dcom

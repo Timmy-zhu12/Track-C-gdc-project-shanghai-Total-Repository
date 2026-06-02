@@ -16,8 +16,17 @@ local.properties
 *.aab
 captures/
 
+# Large on-device LLM files are prepared outside GitHub.
+models_android/
+*.task
+*.litertlm
+*.tflite
+
 # Kotlin / Java build output
 *.class
+
+# Legacy prototype package kept locally from the original half-finished import.
+app/src/main/java/com/cardio/
 
 # OS noise
 .DS_Store

@@ -38,6 +38,7 @@ data class StudyAnalysis(
     val meanBMode: FloatArray,
     val meanFlow: FloatArray,
     val contractilityProxy: Float,
+    val contractilityFractionProxy: Float,
     val coverageWarning: String,
     val featureSummary: String
 ) {
@@ -45,7 +46,8 @@ data class StudyAnalysis(
         val b = meanBMode.joinToString(", ") { "%.4f".format(it) }
         val f = meanFlow.joinToString(", ") { "%.4f".format(it) }
         return "views=$viewCount, files_or_frames=$inputCount, systole=$systoleCount, " +
-            "diastole=$diastoleCount, contractility_proxy=${"%.4f".format(contractilityProxy)}\n" +
+            "diastole=$diastoleCount, contractility_proxy=${"%.4f".format(contractilityProxy)}, " +
+            "contractility_fraction_proxy=${"%.4f".format(contractilityFractionProxy)}\n" +
             "B-mode mean features=[$b]\nDoppler mean features=[$f]"
     }
 }
@@ -59,9 +61,9 @@ object StudyAnalyzer {
         "PSAX-MV" to listOf("psax_mv", "mitral", "二尖瓣短轴"),
         "PSAX-PM" to listOf("psax_pm", "papillary", "乳头肌短轴"),
         "PSAX-APEX" to listOf("psax_apex", "apex_short", "心尖短轴"),
-        "A4C" to listOf("a4c", "apical_4", "four_chamber", "心尖四腔"),
+        "A4C" to listOf("a4c", "apical_4", "four_chamber", "4ch", "4_chamber", "心尖四腔"),
         "A5C" to listOf("a5c", "apical_5", "five_chamber", "心尖五腔"),
-        "A2C" to listOf("a2c", "apical_2", "two_chamber", "心尖二腔"),
+        "A2C" to listOf("a2c", "apical_2", "two_chamber", "2ch", "2_chamber", "心尖二腔"),
         "A3C" to listOf("a3c", "apical_3", "three_chamber", "心尖三腔"),
         "SUBCOSTAL-4C" to listOf("subcostal", "subxiphoid", "剑突下", "肋下"),
         "IVC" to listOf("ivc", "下腔静脉"),
@@ -92,15 +94,16 @@ object StudyAnalyzer {
         val views = frames.map { it.view }.toSet()
         val systole = frames.count { it.phase == "systole" }
         val diastole = frames.count { it.phase == "diastole" }
-        val meanB = meanFeatures(frames.map { it.bModeFeatures }, 10)
+        val meanB = meanFeatures(frames.map { it.bModeFeatures }, 14)
         val meanF = meanFeatures(frames.map { it.flowFeatures }, 10)
         val contractility = computeContractilityProxy(frames)
+        val contractilityFraction = computeContractilityFractionProxy(frames)
         val warning = when {
             views.size > 12 -> "输入超过 12 个体位标签，已按全部文件聚合；建议按标准 12 体位整理。"
             views.size < 2 -> "体位覆盖较少，输出只能作为极低置信度的疑似描述。"
             else -> ""
         }
-        val summary = buildFeatureSummary(frames, meanB, meanF, contractility, warning)
+        val summary = buildFeatureSummary(frames, meanB, meanF, contractility, contractilityFraction, warning)
 
         return StudyAnalysis(
             frames = frames,
@@ -111,6 +114,7 @@ object StudyAnalyzer {
             meanBMode = meanB,
             meanFlow = meanF,
             contractilityProxy = contractility,
+            contractilityFractionProxy = contractilityFraction,
             coverageWarning = warning,
             featureSummary = summary
         )
@@ -185,17 +189,57 @@ object StudyAnalyzer {
         }
 
         val denom = count.coerceAtLeast(1).toFloat()
+        val varianceFeature = (variance / denom).coerceIn(0f, 1f)
+        val dxFeature = (dxMean / denom).coerceIn(0f, 1f)
+        val dyFeature = (dyMean / denom).coerceIn(0f, 1f)
+        val gradFeature = (gradMean / denom).coerceIn(0f, 1f)
+        val edgeFeature = (edgePixels / denom).coerceIn(0f, 1f)
+        val dogMean = dog.average().toFloat().coerceIn(0f, 1f)
+        var speckleResidual = 0f
+        var dogVariance = 0f
+        var leftSum = 0f
+        var rightSum = 0f
+        var leftCount = 0
+        var rightCount = 0
+        for (y in 0 until STUDY_SIZE) {
+            for (x in 0 until STUDY_SIZE) {
+                val index = y * STUDY_SIZE + x
+                val v = normalized[index]
+                speckleResidual += abs(v - dog[index])
+                val dogDiff = dog[index] - dogMean
+                dogVariance += dogDiff * dogDiff
+                if (x < STUDY_SIZE / 2) {
+                    leftSum += v
+                    leftCount++
+                } else {
+                    rightSum += v
+                    rightCount++
+                }
+            }
+        }
+        val pixelDenom = normalized.size.coerceAtLeast(1).toFloat()
+        speckleResidual = (speckleResidual / pixelDenom).coerceIn(0f, 1f)
+        dogVariance = dogVariance / pixelDenom
+        val contrastGain = (dogVariance / varianceFeature.coerceAtLeast(0.000001f)).coerceIn(0f, 3f)
+        val directionalAnisotropy = (abs(dxFeature - dyFeature) / (dxFeature + dyFeature).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
+        val leftMean = leftSum / leftCount.coerceAtLeast(1).toFloat()
+        val rightMean = rightSum / rightCount.coerceAtLeast(1).toFloat()
+        val symmetryProxy = (1f - abs(leftMean - rightMean)).coerceIn(0f, 1f)
         return floatArrayOf(
             mean.coerceIn(0f, 1f),
-            (variance / denom).coerceIn(0f, 1f),
-            (dxMean / denom).coerceIn(0f, 1f),
-            (dyMean / denom).coerceIn(0f, 1f),
-            (gradMean / denom).coerceIn(0f, 1f),
-            (edgePixels / denom).coerceIn(0f, 1f),
+            varianceFeature,
+            dxFeature,
+            dyFeature,
+            gradFeature,
+            edgeFeature,
             histogram.normalizedEntropy(),
-            dog.average().toFloat().coerceIn(0f, 1f),
+            dogMean,
             (dog.count { it > 0.65f }.toFloat() / dog.size.coerceAtLeast(1)).coerceIn(0f, 1f),
-            chamberAreaProxy(normalized)
+            chamberAreaProxy(normalized),
+            speckleResidual,
+            contrastGain,
+            directionalAnisotropy,
+            symmetryProxy
         )
     }
 
@@ -352,12 +396,27 @@ object StudyAnalyzer {
             val systolic = group.filter { it.phase == "systole" }.map { it.chamberAreaProxy }
             val diastolic = group.filter { it.phase == "diastole" }.map { it.chamberAreaProxy }
             if (systolic.isNotEmpty() && diastolic.isNotEmpty()) {
-                (diastolic.maxOrNull() ?: 0f) - (systolic.minOrNull() ?: 0f)
+                ((diastolic.maxOrNull() ?: 0f) - (systolic.minOrNull() ?: 0f)).coerceAtLeast(0f)
             } else {
                 null
             }
         }
         return if (deltas.isEmpty()) 0f else deltas.average().toFloat().coerceIn(0f, 1f)
+    }
+
+    private fun computeContractilityFractionProxy(frames: List<FrameAnalysis>): Float {
+        val fractions = frames.groupBy { it.view }.mapNotNull { (_, group) ->
+            val systolic = group.filter { it.phase == "systole" }.map { it.chamberAreaProxy }
+            val diastolic = group.filter { it.phase == "diastole" }.map { it.chamberAreaProxy }
+            val ed = diastolic.maxOrNull()
+            val es = systolic.minOrNull()
+            if (ed != null && es != null && ed > 0.001f) {
+                ((ed - es).coerceAtLeast(0f) / ed).coerceIn(0f, 1f)
+            } else {
+                null
+            }
+        }
+        return if (fractions.isEmpty()) 0f else fractions.average().toFloat().coerceIn(0f, 1f)
     }
 
     private fun meanFeatures(features: List<FloatArray>, size: Int): FloatArray {
@@ -394,6 +453,7 @@ object StudyAnalyzer {
         meanB: FloatArray,
         meanF: FloatArray,
         contractility: Float,
+        contractilityFraction: Float,
         warning: String
     ): String {
         val views = frames.map { it.view }.toSet().sorted().joinToString(", ")
@@ -403,7 +463,8 @@ object StudyAnalyzer {
         return (
             "输入 ${frames.size} 个文件/帧，覆盖体位: $views. " +
                 "相位识别: $phaseText. " +
-                "收缩-舒张腔室面积代理差值: ${contractility.format3()}. " +
+                "收缩-舒张腔室面积代理差值: ${contractility.format3()}; " +
+                "contractility_fraction_proxy=${contractilityFraction.format3()}. " +
                 "B-mode 边缘密度=${meanB[5].format3()}, 纹理熵=${meanB[6].format3()}; " +
                 "Doppler 活跃区比例=${meanF[4].format3()}, 湍流代理=${meanF[5].format3()}, 涡量代理=${meanF[8].format3()}. " +
                 warning

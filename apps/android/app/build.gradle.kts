@@ -60,4 +60,8 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.7.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // Google AI Edge on-device LLM runtime for Android. The bridge uses reflection
+    // so the app can still fall back to deterministic rules if a device has no model.
+    implementation("com.google.mediapipe:tasks-genai:0.10.27")
 }

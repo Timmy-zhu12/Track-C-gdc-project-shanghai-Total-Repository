@@ -921,7 +921,7 @@
     els.filmstrip.innerHTML = "";
     els.diagnosisTitle.textContent = "Awaiting input";
     els.confidenceText.textContent = "Load files or run the sample study.";
-    els.reportText.textContent = message || "The online demo runs browser-side feature extraction and the PC rule fallback. The full offline Gemma4 4B GGUF workflow is in the submitted PC and device repositories.";
+    els.reportText.textContent = message || "The online demo runs browser-side feature extraction and the PC rule fallback. Full offline Gemma4 4B runs through GGUF on PC/Linux and through MediaPipe/LiteRT-compatible model files on Android.";
     els.featureText.textContent = "No features yet.";
     els.modelStatus.textContent = "Browser edge demo";
     drawPreview(null);

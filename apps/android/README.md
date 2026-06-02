@@ -14,10 +14,10 @@ CardioConsult Android 是 CardioConsult 项目的安卓端原型，用于医学�
 - 目标 Android 版本：Android 14，API 34
 - UI 框架：Jetpack Compose + Material 3
 - 本地模型表述：Gemma4 4B
-- 当前可运行模式：本地边缘计算 + 规则后备诊断
-- 模型后端状态：检测 Gemma4 4B GGUF 文件，但原生 GGUF 推理后端仍是预留接口
+- 当前可运行模式：本地边缘计算 + MediaPipe Tasks / LiteRT on-device LLM + 规则后备诊断
+- 模型后端状态：优先检测 Gemma4 4B 兼容的 `.task` / `.litertlm` / `.tflite` 文件，并通过 Google AI Edge MediaPipe Tasks LLM Inference API 在手机端生成报告；模型缺失或设备不支持时自动使用本地规则后备
 
-也就是说：即使手机里没有放入 Gemma4 4B 模型文件，应用也能运行，并会使用本地规则后备输出明确的教学参考病症判断。
+也就是说：如果手机里已经放入 MediaPipe / LiteRT 兼容模型，应用会尝试真正进行端侧 LLM 推理；如果没有模型，应用仍能运行，并会使用本地规则后备输出明确的教学参考病症判断。
 
 ## 仓库地址
 
@@ -71,7 +71,7 @@ install_and_run_android.bat
 - Windows 10 或 Windows 11
 - 8 GB RAM 起步，推荐 16 GB 或以上
 - D 盘至少预留 3 GB 空间
-- 若后续要放 Gemma4 4B GGUF 模型，建议额外预留 4 GB 到 8 GB
+- 若后续要放 Gemma4 4B MediaPipe/LiteRT 模型，建议额外预留 4 GB 到 8 GB
 
 ### 2. Java / JDK
 
@@ -451,36 +451,54 @@ D:\Android\Sdk\platform-tools\adb.exe pull /sdcard/Android/data/com.cardioconsul
 
 在 Android 11 及以上版本，手机文件管理器可能无法直接浏览 `Android/data` 目录，使用 adb 更稳定。
 
-## Gemma4 4B 模型文件部署
+## Gemma4 4B MediaPipe / LiteRT 模型部署
 
-当前 APK 保留了 Gemma4 4B 本地模型检测接口。应用会检测内部目录：
+Android 版不再建议使用 PC 端的 GGUF + llama.cpp 路线。移动端优先使用 Google AI Edge 的 MediaPipe Tasks LLM Inference API；该 API 使用 `com.google.mediapipe:tasks-genai`，可以在 Android 设备上端侧运行文本生成模型。官方文档也说明，大模型文件不应打包进 APK，开发阶段可以用 `adb push` 放到设备路径，正式部署应由应用运行时下载或由用户导入。
 
-```text
-files/models/
-```
-
-文件名为：
+本项目当前会按以下顺序查找模型：
 
 ```text
-gemma-4-4b-it-Q4_K_M.gguf
-gemma-4-4b-mmproj-Q4_0.gguf
+应用内部目录：files/models/
+应用外部私有目录：Android/data/com.cardioconsult/files/models/
+开发调试目录：/data/local/tmp/llm/
 ```
 
-重要说明：当前版本检测模型文件，但原生 GGUF 推理后端仍是预留接口。也就是说，即使模型文件存在，当前 APK 仍主要依赖本地边缘计算与规则后备输出教学诊断。后续接入 llama.cpp Android JNI 或 MediaPipe GenAI 后端后，才会真正调用手机端 Gemma4 4B。
+推荐文件名：
 
-如果只是比赛演示，可不放模型文件，应用仍可运行。
+```text
+gemma-4-4b-it.task
+gemma-4-4b-it-litert.task
+gemma-4-4b-it.litertlm
+model.task
+```
 
-如果要测试模型文件检测状态，可以先安装并启动应用一次，然后使用 debug 包的 `run-as` 写入内部目录：
+也可以放入其他 `.task`、`.litertlm` 或 `.tflite` 文件；应用会优先选择文件名包含 `gemma` 的模型。
+
+开发阶段最简单的推送方式：
 
 ```bat
-D:\Android\Sdk\platform-tools\adb.exe push D:\models\gemma-4-4b-it-Q4_K_M.gguf /sdcard/Download/
-D:\Android\Sdk\platform-tools\adb.exe push D:\models\gemma-4-4b-mmproj-Q4_0.gguf /sdcard/Download/
-D:\Android\Sdk\platform-tools\adb.exe shell run-as com.cardioconsult mkdir -p files/models
-D:\Android\Sdk\platform-tools\adb.exe shell run-as com.cardioconsult cp /sdcard/Download/gemma-4-4b-it-Q4_K_M.gguf files/models/
-D:\Android\Sdk\platform-tools\adb.exe shell run-as com.cardioconsult cp /sdcard/Download/gemma-4-4b-mmproj-Q4_0.gguf files/models/
+D:\Android\Sdk\platform-tools\adb.exe shell rm -rf /data/local/tmp/llm
+D:\Android\Sdk\platform-tools\adb.exe shell mkdir -p /data/local/tmp/llm
+D:\Android\Sdk\platform-tools\adb.exe push D:\models\gemma-4-4b-it.task /data/local/tmp/llm/gemma-4-4b-it.task
 ```
 
-部分 Android 版本可能限制 `run-as` 读取 `/sdcard/Download`。如果复制失败，建议先不部署模型文件，直接使用规则后备进行演示；这不会影响当前应用的主要功能。
+如果希望放在应用外部私有目录：
+
+```bat
+D:\Android\Sdk\platform-tools\adb.exe shell mkdir -p /sdcard/Android/data/com.cardioconsult/files/models
+D:\Android\Sdk\platform-tools\adb.exe push D:\models\gemma-4-4b-it.task /sdcard/Android/data/com.cardioconsult/files/models/gemma-4-4b-it.task
+```
+
+辅助下载脚本：
+
+```bat
+python -m pip install huggingface_hub
+python tools\prepare_mediapipe_gemma_model.py --repo-id <authorized-gemma4-mediapipe-or-litert-repo> --out D:\models\cardioconsult_android
+```
+
+脚本会寻找 `.task`、`.litertlm` 或 `.tflite` 候选文件，并打印对应的 `adb push` 命令。具体模型仓库、模型许可和访问权限需要按 Google / Hugging Face 的实际条款处理。
+
+如果手机中没有可用模型，应用仍会显示 `Local rule fallback` 或 `MediaPipe Tasks / LiteRT ready, model missing`，并继续使用本地边缘计算规则输出教学参考诊断。
 
 ## 当前边缘计算流程
 
@@ -681,7 +699,7 @@ CardioConsult-Android/
 可以这样介绍部署后的应用：
 
 ```text
-这是 CardioConsult Android 原型，运行在本地安卓设备上。我们导入脱敏心脏超声 PNG 或 DICOM/DCOM 文件，应用在手机端完成 B-mode 差分矩阵处理、Color Doppler HSV 血流向量转换、体位与收缩舒张相位估计，并输出明确的医学教学参考病症判断。当前版本保留 Gemma4 4B 离线接口，在没有原生推理后端时使用本地规则后备，保证比赛现场可以离线演示。
+这是 CardioConsult Android 原型，运行在本地安卓设备上。我们导入脱敏心脏超声 PNG 或 DICOM/DCOM 文件，应用在手机端完成 B-mode 差分矩阵处理、Color Doppler HSV 血流向量转换、体位与收缩舒张相位估计，并输出明确的医学教学参考病症判断。当前版本优先使用 MediaPipe Tasks / LiteRT 兼容的 Gemma4 4B 端侧模型；没有模型或设备不支持时自动使用本地规则后备，保证比赛现场可以离线演示。
 ```
 
 ## 部署检查清单
@@ -697,6 +715,7 @@ CardioConsult-Android/
 - `install_and_run_android.bat` 可以安装并启动应用。
 - 手机 Download 目录里有脱敏演示图像。
 - 至少准备一组 `A4C_ED` 和 `A4C_ES` 示例。
+- 如果要演示端侧 LLM，请提前把 `.task` 或 `.litertlm` 模型推送到 `/data/local/tmp/llm/` 或应用私有 `models` 目录。
 - 确认结果页能显示 `教学参考病症判断`。
 - 确认安全声明会显示“仅供医学教学参考，不作为临床诊断”。
 
@@ -708,4 +727,4 @@ CardioConsult Android 是医学教学辅助原型。它可以帮助展示边缘�
 
 本仓库原创代码、脚本、UI、配置与文档采用 Apache License 2.0 发布，详见 [LICENSE](LICENSE)。
 
-注意：该许可证不覆盖第三方模型权重、GGUF 文件、移动/桌面系统 SDK、超声软件、医学影像数据集、第三方商标或用户提供的教学/临床数据；这些内容仍受其各自许可、平台条款或伦理/机构授权约束。详细边界见 [NOTICE](NOTICE)。
+注意：该许可证不覆盖第三方模型权重、`.task` / `.litertlm` / `.tflite` / GGUF 文件、移动/桌面系统 SDK、超声软件、医学影像数据集、第三方商标或用户提供的教学/临床数据；这些内容仍受其各自许可、平台条款或伦理/机构授权约束。详细边界见 [NOTICE](NOTICE)。

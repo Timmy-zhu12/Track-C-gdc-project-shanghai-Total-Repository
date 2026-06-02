@@ -32,14 +32,15 @@ object GemmaInference {
             limitations = json.optString("limitations"),
             recommendedNextData = json.optString("recommended_next_data", json.optString("recommendedNextData")),
             modelMode = modelStatus.mode,
-            featureVersion = "edge-v3-study-dicom-dog-hsv-vector",
+            featureVersion = "edge-v4-pc-calibrated-bmode14-lowef",
             bModeFeatures = processing.bModeAnalysis.features.toList(),
             flowFeatures = processing.dopplerAnalysis.features.toList(),
             inputCount = study?.inputCount ?: 0,
             viewCount = study?.viewCount ?: 0,
             systoleCount = study?.systoleCount ?: 0,
             diastoleCount = study?.diastoleCount ?: 0,
-            contractilityProxy = study?.contractilityProxy ?: 0f
+            contractilityProxy = study?.contractilityProxy ?: 0f,
+            contractilityFractionProxy = study?.contractilityFractionProxy ?: 0f
         )
     }
 
@@ -154,6 +155,12 @@ object GemmaInference {
         val signed = f.getOrElse(3) { 0.5f }
         val enoughPhase = study.systoleCount >= 1 && study.diastoleCount >= 1
         val broadCoverage = study.viewCount >= 6
+        val lowEfCalibration = LowEfCalibration.estimate(study)
+        val apicalLvView = hasA4c || hasA2c || hasA3c
+        val calibratedLowEfSignal = enoughPhase && apicalLvView && lowEfCalibration.positive
+        val motionLowEfSignal = enoughPhase &&
+            study.contractilityFractionProxy < 0.30f &&
+            chamberProxy > 0.025f
 
         val label: String
         val rationale: String
@@ -186,9 +193,9 @@ object GemmaInference {
                 label = "肺动脉瓣轻度反流"
                 rationale = "主动脉瓣短轴层面附近的流场活跃和涡量代理升高，在当前简化规则中对应肺动脉瓣反流教学标签。"
             }
-            enoughPhase && contractility < 0.035f && chamberProxy > 0.55f -> {
+            calibratedLowEfSignal || motionLowEfSignal || (enoughPhase && contractility < 0.035f && chamberProxy > 0.035f) -> {
                 label = "左心室收缩功能减低"
-                rationale = "收缩态与舒张态腔室面积代理差值偏低，提示教学参考下的收缩幅度不足。"
+                rationale = "PC accuracy baseline: ${lowEfCalibration.compactText()}, contractility_fraction_proxy=${study.contractilityFractionProxy.format3()}, chamber_area_proxy=${chamberProxy.format3()}."
             }
             edgeDensity > 0.30f || entropy > 0.74f -> {
                 label = "节段性室壁运动异常"
@@ -241,15 +248,21 @@ object GemmaInference {
         val judgment = classifyTeachingCondition(study)
         val b = study.meanBMode
         val f = study.meanFlow
+        val lowEfCalibration = LowEfCalibration.estimate(study)
+        val calibrationText = if (judgment.label == "左心室收缩功能减低") {
+            " ${lowEfCalibration.compactText()}."
+        } else {
+            ""
+        }
         val phasePhrase = buildString {
             append("系统自动识别出 ${study.diastoleCount} 个舒张态、${study.systoleCount} 个收缩态")
             if (study.systoleCount == 0 || study.diastoleCount == 0) append("，收缩/舒张配对不足")
         }
         val warning = if (study.coverageWarning.isBlank()) "" else " ${study.coverageWarning}"
         return "教学参考病症判断：${judgment.label}。本次输入包含 ${study.inputCount} 个文件/帧，覆盖约 ${study.viewCount} 个体位，$phasePhrase；" +
-            "判断依据为：${judgment.rationale}B-mode 边缘密度 ${b[5].format3()}、纹理熵 ${b[6].format3()}、收缩舒张腔室面积代理差值 ${study.contractilityProxy.format3()}；" +
+            "判断依据为：${judgment.rationale}B-mode 边缘密度 ${b[5].format3()}、纹理熵 ${b[6].format3()}、收缩舒张腔室面积代理差值 ${study.contractilityProxy.format3()}、contractility_fraction_proxy ${study.contractilityFractionProxy.format3()}；" +
             "Color Doppler 活跃区比例 ${f[4].format3()}、湍流代理 ${f[5].format3()}、涡量代理 ${f[8].format3()}。" +
-            "综合当前体位覆盖、相位识别和边缘计算特征，本次教学参考置信度为${judgment.confidence}。$warning" +
+            "综合当前体位覆盖、相位识别和边缘计算特征，本次教学参考置信度为${judgment.confidence}。$calibrationText$warning" +
             "该结论是为了医学教学和算法演示而给出的明确参考判断，不作为临床最终诊断、治疗建议或医嘱；正式判断仍需结合完整标准切面、DICOM 标尺、连续动态帧、病史、体征和超声医师报告。"
     }
 

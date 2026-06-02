@@ -1,0 +1,42 @@
+# Competitive Edge
+
+CardioConsult is designed for Gemma 4 Hackathon Track C: offline Edge AI with a real device path. The project is not only a model wrapper; it combines ultrasound-specific edge features, deterministic safety fallback, and Gemma 4 report generation into one reproducible workflow.
+
+## Why It Is Different
+
+1. Offline-first healthcare scenario.
+
+   The target setting is medical education and primary-care ultrasound reference where network access, specialist availability, and privacy tolerance may all be limited. The app can run locally and does not require raw patient data to leave the device.
+
+2. Ultrasound-aware math before the LLM.
+
+   B-mode frames are processed with robust normalization, speckle suppression, local contrast enhancement, texture/edge proxies, and chamber-area phase estimation. Color Doppler frames are processed separately with HSV vectorization, connected-component filtering, jet-width proxy, direction consistency, turbulence proxy, and vorticity proxy. Gemma 4 receives structured evidence rather than only an image caption.
+
+3. Same input and output contract across platforms.
+
+   The PC, Linux, Android, Apple, HarmonyOS, and browser demo all preserve the same user promise: import one or more de-identified PNG/JPG/DICOM/DCOM/cine files and receive one Chinese teaching-reference diagnosis paragraph with a specific smallest disease label, evidence chain, confidence, and safety boundary.
+
+4. Hierarchical disease labels.
+
+   The report starts from a broad disease direction, then narrows to middle category, smallest specific finding, severity, and evidence sufficiency. If evidence is incomplete, the system still emits a clear broad direction while explicitly stating what cannot be localized.
+
+5. Demo resilience without hiding limitations.
+
+   When a Gemma 4 model file is absent, unsupported, or too large for the current device, deterministic edge rules keep the demo runnable. The UI and report disclose whether the output came from Gemma 4 inference or rule fallback.
+
+6. Track C device strategy.
+
+   PC and Linux use local Gemma4 4B GGUF through `llama-cli`. Android is corrected toward Google AI Edge MediaPipe Tasks / LiteRT LLM Inference with `.task`, `.litertlm`, or `.tflite` models. Apple and HarmonyOS retain local model integration paths and the same feature pipeline.
+
+7. Evidence package included.
+
+   The repository includes APA-style technical reporting, dataset-source disclosure, validation reports, validation DOCX files, online demo, deployment matrix, safety policy, Apache 2.0 license, and platform-specific README files.
+
+## Judge Demo Focus
+
+- Open with the online demo so reviewers see the product immediately.
+- Show the PC reference app for the fullest offline workflow.
+- Show Android build success and MediaPipe/LiteRT model placement to prove Track C device readiness.
+- Show `DATASETS.md` and the validation bundle to establish credibility.
+- End with the strict safety boundary: medical teaching reference only, not a clinical diagnosis or medical device output.
+
