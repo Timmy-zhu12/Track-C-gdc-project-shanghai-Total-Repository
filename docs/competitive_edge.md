@@ -26,7 +26,7 @@ CardioConsult is designed for Gemma 4 Hackathon Track C: offline Edge AI with a 
 
 6. Track C device strategy.
 
-   The current Windows PC V4 reference implementation is published in `Timmy-zhu12/gdc-shanghai-project` and uses local Gemma4 4B GGUF through `llama-cli` or persistent `llama-server` reuse. Linux keeps the same local GGUF contract. Android is corrected toward Google AI Edge MediaPipe Tasks / LiteRT LLM Inference with `.task`, `.litertlm`, or `.tflite` models. Apple and HarmonyOS retain local model integration paths and the same feature pipeline.
+   The current Windows PC V5 reference implementation is published in `Timmy-zhu12/gdc-shanghai-project` and uses local Gemma4 4B GGUF through `llama-cli` or persistent `llama-server` reuse. V5 adds EchoNet-Dynamic dynamic B-mode calibration for EF / left-ventricular systolic dysfunction while preserving the auditable valve-regurgitation rules. Linux keeps the same local GGUF contract. Android is corrected toward Google AI Edge MediaPipe Tasks / LiteRT LLM Inference with `.task`, `.litertlm`, or `.tflite` models. Apple and HarmonyOS retain local model integration paths and the same feature pipeline.
 
 7. Evidence package included.
 
@@ -35,7 +35,7 @@ CardioConsult is designed for Gemma 4 Hackathon Track C: offline Edge AI with a 
 ## Judge Demo Focus
 
 - Open with the online demo so reviewers see the product immediately.
-- Show the PC V4 reference app from `https://github.com/Timmy-zhu12/gdc-shanghai-project` for the fullest offline workflow, using `run_cardio_pc_v4.bat` or `run_cardio_pc_v4_fast_server.bat`.
+- Show the PC V5 reference app from `https://github.com/Timmy-zhu12/gdc-shanghai-project` for the fullest offline workflow, using `run_cardio_pc_v5.bat`; use `run_cardio_pc_v4_fast_server.bat` first when repeated local GGUF calls should reuse a warm llama.cpp server.
 - Show Android build success and MediaPipe/LiteRT model placement to prove Track C device readiness.
 - Show `DATASETS.md` and the validation bundle to establish credibility.
 - End with the strict safety boundary: medical teaching reference only, not a clinical diagnosis or medical device output.

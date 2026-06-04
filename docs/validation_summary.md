@@ -7,24 +7,34 @@ Included report folders:
 - `validation/reports/`
 - `validation/reports_docx/`
 
-PC V4 authorized local 60-case DICOM validation snapshot:
+PC V5 authorized local 60-case DICOM validation snapshot, full-evidence scenario:
 
-| Target | V4 F1 |
+| Target | V5 F1 |
 |---|---:|
 | Mitral regurgitation proxy | 96.4% |
 | Tricuspid regurgitation proxy | 100.0% |
 | Aortic regurgitation proxy | 70.0% |
 | Low-EF proxy | 85.7% |
 
-CAMUS 250 case endpoint summary after PC accuracy improvement:
+PC V5 representative 12-frame scenario:
+
+| Target | V5 F1 |
+|---|---:|
+| Mitral regurgitation proxy | 93.6% |
+| Tricuspid regurgitation proxy | 100.0% |
+| Aortic regurgitation proxy | 32.6% |
+| Low-EF proxy | 61.5% |
+
+EchoNet-Dynamic calibration held-out summary:
 
 | Metric | Value |
 |---|---:|
-| End-to-end coarse accuracy | 0.744 |
-| End-to-end coarse macro F1 | 0.636 |
-| Low-EF sensitivity | 0.947 |
-| Normal specificity | 0.312 |
+| EF MAE | 7.271 |
+| EF RMSE | 9.603 |
+| EF correlation | 0.647 |
+| Low-EF AUC | 0.764 |
+| Low-EF F1 | 0.496 |
 
 Interpretation:
 
-The improved rule stack prioritizes sensitivity for suspected reduced left-ventricular systolic function. PC V4 also improves the practical submission path by adding persistent `llama-server` reuse, a portable `config.example.json`, a rule-only smoke test, and clearer model-placement instructions. These results are teaching-reference validation only and must not be used as standalone clinical diagnosis.
+The V5 rule-and-calibration stack keeps the strong local MR and low-EF teaching-reference results while adding EchoNet-Dynamic dynamic B-mode calibration. The 12-frame scenario is faster and closer to live demo constraints, but AR, RWMA, and chamber-size labels remain sensitive to view coverage. PC V5 also improves the practical submission path by adding persistent `llama-server` reuse, a portable `config.example.json`, a rule-only smoke test, and clearer V5 report artifacts. These results are teaching-reference validation only and must not be used as standalone clinical diagnosis.

@@ -69,20 +69,21 @@ validation/
 
 ## 当前参考版本
 
-当前算法主线以独立 Windows PC V4 仓库为参考实现：
+当前算法主线以独立 Windows PC V5 仓库为参考实现：
 
 [Timmy-zhu12/gdc-shanghai-project](https://github.com/Timmy-zhu12/gdc-shanghai-project)
 
-PC V4 保留并强化了以下能力：
+PC V5 保留并强化了以下能力：
 
 - 多文件输入：PNG/JPG/TIFF/HEIC、DICOM/DCOM、动图、多帧图像和常见视频格式。
 - B-mode 分支：鲁棒归一化、对数压缩、SRAD-inspired 散斑抑制、CLAHE-like 局部增强、DoG 边缘响应和腔室暗区面积代理。
 - Color Doppler 分支：HSV 血流向量化、彩色连通域过滤、喷流宽度代理、方向一致性、湍流/散度/涡量代理。
 - 相位识别：优先识别文件名中的 ED/ES/舒张/收缩，缺失时按同体位腔室面积估计收缩态和舒张态。
 - 离线 Gemma4 4B：通过本地 `llama-cli` 或常驻 `llama-server` 加载 GGUF；模型不可用时使用本地规则后备。
-- 快速演示路径：`run_cardio_pc_v4_fast_server.bat` 启动本地 `llama-server` 并打开 UI；`run_cardio_pc_v4.bat` 是普通桌面入口。
+- 快速演示路径：`run_cardio_pc_v5.bat` 启动 V5 桌面 UI；`run_cardio_pc_v4_fast_server.bat` 仍可启动本地常驻 `llama-server`。
 - Android 端侧路线：通过 Google AI Edge MediaPipe Tasks / LiteRT LLM Inference 加载 `.task`、`.litertlm` 或 `.tflite` 模型；模型不可用时使用本地规则后备。
-- 正确率强化：加入 CAMUS B-mode 低 EF 校准器，用于强化“左心室收缩功能减低”的教学参考识别。
+- 正确率强化：加入 EchoNet-Dynamic 动态 B-mode 校准层，用于强化 EF / 左室收缩功能减低的教学参考识别。
+- Benchmark 材料：最新 APA 技术报告、DOCX 报告和 R 生成图表已同步到 `submission/technical_report/`。
 
 ## 快速启动
 
@@ -91,6 +92,9 @@ Windows PC：
 ```powershell
 git clone https://github.com/Timmy-zhu12/gdc-shanghai-project.git
 Set-Location gdc-shanghai-project
+.\run_cardio_pc_v5.bat
+
+# 兼容旧入口仍保留
 .\run_cardio_pc_v4.bat
 
 # 放入 GGUF 后，可用快速常驻服务模式
@@ -114,25 +118,35 @@ Android、Apple 和 HarmonyOS 的部署说明见各自仓库的 `README.md`。
 
 ## 验证摘要
 
-PC V4 授权本地 60 例 DICOM 教学数据验证摘要：
+PC V5 授权本地 60 例 DICOM 教学数据完整证据验证摘要：
 
-| 目标 | V4 F1 |
+| 目标 | V5 F1 |
 |---|---:|
 | 二尖瓣反流代理 | 96.4% |
 | 三尖瓣反流代理 | 100.0% |
 | 主动脉瓣反流代理 | 70.0% |
 | 低 EF 代理 | 85.7% |
 
-CAMUS 250 例端到端复验摘要：
+PC V5 12 帧代表抽样验证摘要：
 
-| 指标 | 旧版 | 强化版 |
-|---|---:|---:|
-| 粗分类准确率 | 0.320 | 0.744 |
-| 粗分类宏平均 F1 | 0.242 | 0.636 |
-| 低 EF 敏感性 | 0.000 | 0.947 |
-| 正常样本特异性 | 1.000 | 0.312 |
+| 目标 | V5 F1 |
+|---|---:|
+| 二尖瓣反流代理 | 93.6% |
+| 三尖瓣反流代理 | 100.0% |
+| 主动脉瓣反流代理 | 32.6% |
+| 低 EF 代理 | 61.5% |
 
-解释：强化版明显提高了低 EF 教学样本召回能力，适合基层或初学者“不漏掉可疑异常”的教学场景；代价是正常样本假阳性增加。完整报告见 `validation/reports/` 和 `validation/reports_docx/`。
+EchoNet-Dynamic 校准层 held-out 摘要：
+
+| 指标 | 数值 |
+|---|---:|
+| EF MAE | 7.271 |
+| EF RMSE | 9.603 |
+| EF 相关系数 | 0.647 |
+| 低 EF AUC | 0.764 |
+| 低 EF F1 | 0.496 |
+
+解释：V5 在完整证据场景下保持 MR 和低 EF 的稳定表现；12 帧代表抽样更接近演示输入上限，但 AR、左房扩大和 RWMA 等细粒度标签会明显依赖切面覆盖。完整报告见 `submission/technical_report/`、`validation/reports/` 和独立 PC 仓库的 `docs/v5_benchmark/`。
 
 ## 数据与模型政策
 
