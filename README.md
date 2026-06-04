@@ -22,7 +22,7 @@ Competition alignment: the official [Gemma 4 Hackathon 2026](https://hackathon.g
 
 ```text
 apps/
-  pc/          Windows PC 正确率强化版，当前参考实现
+  pc/          Windows PC 历史快照；最新 V4 代码见独立 PC 仓库
   linux/       Linux 桌面版，支持 llama-cli PATH 与本地 GGUF
   android/     Android 原型，保留移动端边缘计算逻辑
   apple/       macOS / iPhone 原型
@@ -65,13 +65,19 @@ The online demo is a browser-side demonstration of the PC feature pipeline and d
 
 ## Current Reference Version
 
-当前算法主线以 `apps/pc` 和 `apps/linux` 为参考实现。它们保留：
+当前算法主线以独立 Windows PC V4 仓库为参考实现：
+
+[Timmy-zhu12/gdc-shanghai-project](https://github.com/Timmy-zhu12/gdc-shanghai-project)
+
+最新 PC V4 提交：`15d2846 Prepare PC V4 Track C submission build`。主仓库负责统一发布入口、在线 demo、技术报告、数据披露和跨平台链接；具体 Windows 可运行代码以 PC 仓库为准。PC V4 保留：
 
 - 多文件输入：PNG/JPG/TIFF/HEIC、DICOM/DCOM、动图、多帧图像和常见视频格式。
 - B-mode 分支：鲁棒归一化、对数压缩、SRAD-inspired 散斑抑制、CLAHE-like 局部增强、DoG 边缘响应、腔室暗区面积代理。
 - Color Doppler 分支：HSV 血流向量化、彩色连通域过滤、喷流宽度代理、方向一致性、湍流/散度/涡量代理。
 - 相位识别：优先文件名 ED/ES/舒张/收缩，缺失时按同体位腔室面积自动估计收缩态和舒张态。
-- 离线 Gemma4 4B：通过本地 `llama-cli` 加载 GGUF；模型不可用时使用本地规则后备。
+- 离线 Gemma4 4B：通过本地 `llama-cli` 或常驻 `llama-server` 加载 GGUF；模型不可用时使用本地规则后备。
+- 快速演示路径：`run_cardio_pc_v4_fast_server.bat` 会启动本地 `llama-server` 并打开 UI；`run_cardio_pc_v4.bat` 是普通桌面入口。
+- 可部署性：PC 仓库内置 Windows llama.cpp 运行时、`config.example.json`、模型放置说明和 GitHub Actions 规则路径冒烟测试。
 - Android 离线端侧路线：通过 Google AI Edge MediaPipe Tasks / LiteRT LLM Inference 加载 `.task`、`.litertlm` 或 `.tflite` 模型；模型不可用时使用本地规则后备。
 - 正确率强化：加入 CAMUS B-mode 低 EF 校准器，用于强化“左心室收缩功能减低”的教学参考识别。
 
@@ -89,13 +95,30 @@ chmod +x install_linux.sh run_cardio_linux.sh run_linux_self_test.sh
 Windows PC:
 
 ```powershell
-Set-Location apps\pc
-.\run_cardio_pc_accuracy_improved.bat
+git clone https://github.com/Timmy-zhu12/gdc-shanghai-project.git
+Set-Location gdc-shanghai-project
+.\run_cardio_pc_v4.bat
+
+# Fast offline Gemma4 server mode after placing GGUF in models/
+.\run_cardio_pc_v4_fast_server.bat
+
+# Rule-only smoke test, no GGUF required
+.\install_deps.bat
+.\.venv\Scripts\python.exe app.py --self-test-rule-only
 ```
 
 Android、Apple 和 HarmonyOS 的部署说明分别见各自目录下的 `README.md`。
 
 ## Validation Snapshot
+
+PC V4 authorized local 60-case DICOM validation snapshot:
+
+| Target | V4 F1 |
+|---|---:|
+| Mitral regurgitation proxy | 96.4% |
+| Tricuspid regurgitation proxy | 100.0% |
+| Aortic regurgitation proxy | 70.0% |
+| Low-EF proxy | 85.7% |
 
 CAMUS 250 case 端到端复验摘要：
 

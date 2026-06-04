@@ -35,11 +35,11 @@ The edge pipeline separates B-mode and Color Doppler logic. B-mode frames use ro
 
 ## 2:20-3:10 Offline Gemma 4
 
-Show model configuration in PC/Linux or Android README model paths.
+Show the PC V4 repository, model placement in `models/`, and the fast server launcher.
 
 Voice-over:
 
-For Track C, the design is offline-first. PC and Linux use local Gemma4 4B GGUF with `llama-cli` when available. Android is corrected toward Google AI Edge MediaPipe Tasks or LiteRT LLM Inference with `.task`, `.litertlm`, or `.tflite` models. If the model file is absent during a live demo, the deterministic edge-rule fallback still produces the same output contract, so the workflow remains runnable.
+For Track C, the design is offline-first. The Windows PC V4 repository uses local Gemma4 4B GGUF with `llama-cli`, and now also supports a persistent `llama-server` mode through `run_cardio_pc_v4_fast_server.bat` so repeated diagnoses do not reload the model every time. Android is corrected toward Google AI Edge MediaPipe Tasks or LiteRT LLM Inference with `.task`, `.litertlm`, or `.tflite` models. If the model file is absent during a live demo, the deterministic edge-rule fallback still produces the same output contract, so the workflow remains runnable.
 
 ## 3:10-4:05 Output And Safety
 
@@ -51,11 +51,11 @@ The output starts with a hierarchical teaching label: large disease direction, m
 
 ## 4:05-4:40 Validation And Submission Package
 
-Show `SUBMISSION.md`, `DATASETS.md`, and the technical report.
+Show `SUBMISSION.md`, the PC V4 README, `DATASETS.md`, and the technical report.
 
 Voice-over:
 
-The repository includes a technical report in APA format, validation reports, dataset-source disclosure, Apache 2.0 license, and platform-specific deployment instructions. CAMUS validation improved low-EF sensitivity and overall coarse accuracy, while the report clearly explains the false-positive tradeoff. Raw datasets, patient images, and model weights are not redistributed.
+The submission includes a technical report in APA format, validation reports, dataset-source disclosure, Apache 2.0 license, and platform-specific deployment instructions. The PC V4 validation snapshot reports strong teaching-reference F1 for mitral and tricuspid regurgitation proxies on the authorized local DICOM set, and CAMUS validation improved low-EF sensitivity and overall coarse accuracy. Raw datasets, patient images, and model weights are not redistributed.
 
 ## 4:40-4:50 Closing
 
@@ -68,7 +68,6 @@ CardioConsult demonstrates privacy-preserving edge AI for ultrasound education a
 - Keep video under 5 minutes.
 - Show the online demo URL in the browser address bar.
 - Show at least one successful diagnosis output.
-- Show one deployment command or APK build result.
+- Show `run_cardio_pc_v4.bat` or `run_cardio_pc_v4_fast_server.bat`, plus one deployment command or APK build result.
 - Show `DATASETS.md` for data-source disclosure.
 - Do not show any identifiable patient data.
-

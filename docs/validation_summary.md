@@ -7,6 +7,15 @@ Included report folders:
 - `validation/reports/`
 - `validation/reports_docx/`
 
+PC V4 authorized local 60-case DICOM validation snapshot:
+
+| Target | V4 F1 |
+|---|---:|
+| Mitral regurgitation proxy | 96.4% |
+| Tricuspid regurgitation proxy | 100.0% |
+| Aortic regurgitation proxy | 70.0% |
+| Low-EF proxy | 85.7% |
+
 CAMUS 250 case endpoint summary after PC accuracy improvement:
 
 | Metric | Value |
@@ -18,4 +27,4 @@ CAMUS 250 case endpoint summary after PC accuracy improvement:
 
 Interpretation:
 
-The improved rule stack prioritizes sensitivity for suspected reduced left-ventricular systolic function. This is useful for teaching and primary-care screening support, but it increases false positives and must not be used as a standalone clinical diagnosis.
+The improved rule stack prioritizes sensitivity for suspected reduced left-ventricular systolic function. PC V4 also improves the practical submission path by adding persistent `llama-server` reuse, a portable `config.example.json`, a rule-only smoke test, and clearer model-placement instructions. These results are teaching-reference validation only and must not be used as standalone clinical diagnosis.

@@ -15,13 +15,14 @@ flowchart TD
     C3 --> E["相位与体位聚合"]
     D2 --> E
     E --> F["规则后备 + CAMUS 低 EF 校准"]
-    F --> G["Gemma4 4B 离线报告生成"]
+    F --> G["Gemma4 4B 离线报告生成<br/>llama-cli / llama-server"]
     G --> H["中文教学参考病症判断"]
 ```
 
 核心设计原则：
 
-- PC / Linux 是参考实现。
+- Windows PC V4 是当前参考实现，代码发布在 `Timmy-zhu12/gdc-shanghai-project`；主仓库保留统一入口和平台链接。
+- PC / Linux 使用本地 GGUF；PC V4 优先支持常驻 `llama-server` 复用，也保留 `llama-cli` 与规则后备。
 - 移动平台应保持与 `shared/diagnostic_contract.md` 一致的输入输出合同。
 - 模型不可用时必须仍能输出本地规则后备诊断。
 - 所有报告必须保留医学教学用途和非临床诊断声明。

@@ -10,7 +10,7 @@ Track alignment: Track C - Edge AI. The official description requires fully offl
 
 | Requirement | CardioConsult Deliverable | Status |
 |---|---|---|
-| Code repository | Main repository plus platform repositories listed below | Ready |
+| Code repository | Main repository plus platform repositories listed below; Windows PC V4 is published in `gdc-shanghai-project` at commit `15d2846` | Ready |
 | Demo video within 5 minutes | Script and shot list in [DEMO_VIDEO_SCRIPT.md](DEMO_VIDEO_SCRIPT.md); final public video URL should be pasted into the submission form after upload | Ready to record/upload |
 | Technical report | [DOCX](submission/technical_report/CardioConsult_TrackC_APA_Technical_Report.docx), [PDF](submission/technical_report/CardioConsult_TrackC_APA_Technical_Report.pdf), [Markdown](submission/technical_report/CardioConsult_TrackC_APA_Technical_Report.md) | Ready |
 | Online demo URL | [CardioConsult Track C Online Demo](https://timmy-zhu12.github.io/Track-C-gdc-project-shanghai-Total-Repository/) | Ready |
@@ -34,8 +34,8 @@ Track alignment: Track C - Edge AI. The official description requires fully offl
 | Official Criterion | Weight | What To Inspect |
 |---|---:|---|
 | Real-world impact | 30% | Medical education and primary-care ultrasound reference workflow; safety boundary in README and UI; de-identified local workflow |
-| Technical excellence | 25% | B-mode GLDM/texture proxies, SRAD/CLAHE preprocessing, Color Doppler HSV/vector proxies, cine/DICOM support, offline Gemma4 4B model path, MediaPipe/LiteRT Android route |
-| Completeness | 20% | Runnable PC/Linux/Android paths, online demo, sample files, validation reports, deployment scripts |
+| Technical excellence | 25% | B-mode GLDM/texture proxies, SRAD/CLAHE preprocessing, Color Doppler HSV/vector proxies, cine/DICOM support, offline Gemma4 4B via `llama-cli` or persistent `llama-server`, MediaPipe/LiteRT Android route |
+| Completeness | 20% | Runnable PC V4 repository, Linux/Android paths, online demo, sample files, validation reports, deployment scripts, GitHub Actions rule-smoke test |
 | Innovation | 15% | Hybrid edge-computing + Gemma4 report generation, hierarchical disease label output, offline-first medical teaching workflow |
 | Presentation quality | 10% | APA technical report, validation bundle, README deployment guides, 5-minute demo script |
 
@@ -44,14 +44,14 @@ Track alignment: Track C - Edge AI. The official description requires fully offl
 Recommended judge demo path:
 
 1. Open the online demo and import sample PNG/DICOM/DCOM/cine files.
-2. Show the PC app with `run_cardio_pc_accuracy_v2_hierarchical.bat`.
+2. Show the PC V4 app from `https://github.com/Timmy-zhu12/gdc-shanghai-project` with `run_cardio_pc_v4.bat`; for repeated local Gemma4 runs use `run_cardio_pc_v4_fast_server.bat`.
 3. Show Android build readiness and MediaPipe/LiteRT model-placement instructions.
 4. Explain that model weights and raw datasets are excluded for license/privacy reasons.
 5. Show validation summary and the safety boundary.
 
 ## What Makes This Track C Submission Strong
 
-- Real offline edge path: PC/Linux use local Gemma4 4B GGUF through `llama-cli`; Android uses Google AI Edge MediaPipe Tasks / LiteRT-compatible files.
+- Real offline edge path: PC/Linux use local Gemma4 4B GGUF through `llama-cli`; PC V4 also supports persistent `llama-server` reuse for faster repeated diagnoses. Android uses Google AI Edge MediaPipe Tasks / LiteRT-compatible files.
 - Ultrasound-specific preprocessing: B-mode and Color Doppler are processed by different edge-feature branches before the LLM sees the structured evidence.
 - Hierarchical medical teaching output: broad disease direction, middle category, smallest disease label, severity, evidence sufficiency, and logic chain.
 - Demo robustness: deterministic fallback keeps the same input/output contract even if the large model file is not present during live judging.
@@ -62,9 +62,11 @@ Recommended judge demo path:
 Windows PC:
 
 ```powershell
-Set-Location D:\cardioconsult_PC_runbook
+git clone https://github.com/Timmy-zhu12/gdc-shanghai-project.git
+Set-Location gdc-shanghai-project
 .\install_deps.bat
-.\.venv\Scripts\python.exe app.py --self-test
+.\.venv\Scripts\python.exe app.py --self-test-rule-only
+.\run_cardio_pc_v4.bat
 ```
 
 Android debug APK:
